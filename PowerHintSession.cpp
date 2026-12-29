@@ -13,10 +13,7 @@
 #include <android-base/logging.h>
 #include <android/binder_manager.h>
 #include "android/binder_auto_utils.h"
-#include <aidl/vendor/qti/hardware/display/config/IDisplayConfig.h>
 
-using aidl::vendor::qti::hardware::display::config::IDisplayConfig;
-using aidl::vendor::qti::hardware::display::config::DisplayType;
 
 #define LOG_TAG "QTI PowerHAL"
 
@@ -200,25 +197,6 @@ bool initTopAppInfo(std::string &topAppName) {
     return send_perf_get_feedback(VENDOR_FEEDBACK_WORKLOAD_TYPE, topAppName.c_str()) == GAME_WORKLOAD_TYPE;
 }
 
-void initSupportedFps(std::vector<int32_t> &supportedFps) {
-    ndk::SpAIBinder binder(AServiceManager_checkService("vendor.qti.hardware.display.config.IDisplayConfig/default"));
-    if(binder.get() == nullptr) {
-        LOG(ERROR) << "DisplayConfig AIDL is not available";
-        return;
-    }
-    auto aidlDisplayConfigIntf = IDisplayConfig::fromBinder(binder);
-    if(aidlDisplayConfigIntf == nullptr) {
-        LOG(ERROR) << "Failed to obtain DisplayConfig interface";
-        return;
-    }
-    ndk::ScopedAStatus status = aidlDisplayConfigIntf->getSupportedDisplayRefreshRates(DisplayType::PRIMARY, &supportedFps);
-    if(!status.isOk()) {
-        LOG(ERROR) << "Failed to get supported display refresh rates";
-        return;
-    }
-    std::sort(supportedFps.begin(), supportedFps.end());
-    LOG(INFO) << "Supported display refresh rates: " << printValues(supportedFps, static_cast<int>(supportedFps.size()));
-}
 
 PowerHintSessionImpl::PowerHintSessionImpl(int32_t tgid, int32_t uid, const std::vector<int32_t>& threadIds, int64_t durationNanos){
     mUid = uid;
@@ -240,7 +218,6 @@ PowerHintSessionImpl::PowerHintSessionImpl(int32_t tgid, int32_t uid, const std:
     mConsecutiveDownCount = 0;
     mTLBHandle = -1;
     mTLBoostSum = 0;
-    initSupportedFps(mSupportedFps);
     updateTargetWorkDuration(durationNanos);
     setSessionActivity(this, true);
 }
